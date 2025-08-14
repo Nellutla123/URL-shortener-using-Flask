@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>URL Shortener</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        background: #f6f7fb;
+      }
+      .container {
+        max-width: 720px;
+        margin-top: 64px;
+      }
+      .card {
+        border-radius: 14px;
+      }
+      .kbd {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="card shadow p-4">
+        <h3 class="text-center mb-3">🔗 URL Shortener</h3>
+        <p class="text-muted text-center">
+          Create persistent short links backed by SQLite.
+        </p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %} {% if
+        messages %} {% for category, message in messages %}
+        <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+        {% endfor %} {% endif %} {% endwith %}
+
+        <form method="POST" class="row g-2 align-items-end">
+          <div class="col-12 col-md-8">
+            <label class="form-label">Long URL</label>
+            <input
+              type="text"
+              class="form-control"
+              name="original_url"
+              placeholder="https://example.com/some/very/long/path?with=params"
+              required
+            />
+          </div>
+          <div class="col-12 col-md-4">
+            <label class="form-label">Custom code (optional)</label>
+            <input
+              type="text"
+              class="form-control"
+              name="custom_code"
+              placeholder="e.g. nikhil123"
+            />
+            <div class="form-text">a–z, A–Z, 0–9 (max 16)</div>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary w-100">
+              Shorten URL
+            </button>
+          </div>
+        </form>
+
+        {% if short_url %}
+        <div class="mt-4">
+          <p class="mb-2">Your shortened URL:</p>
+          <div class="input-group">
+            <input
+              type="text"
+              id="shortUrl"
+              class="form-control"
+              value="{{ short_url }}"
+              readonly
+            />
+            <button class="btn btn-success" id="copyBtn" type="button">
+              Copy
+            </button>
+          </div>
+        </div>
+        {% endif %}
+
+        <hr class="my-4" />
+
+        <h6 class="mb-3">Recent links</h6>
+        <div class="table-wrap">
+          <table class="table align-middle">
+            <thead>
+              <tr>
+                <th>Short</th>
+                <th>Original</th>
+                <th class="text-end">Clicks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in recent %}
+              <tr>
+                <td>
+                  <a href="/{{ row.short_code }}" target="_blank" rel="noopener"
+                    >{{ request.host_url }}{{ row.short_code }}</a
+                  >
+                </td>
+                <td style="max-width: 420px; word-break: break-word">
+                  <a
+                    href="{{ row.original_url }}"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ row.original_url }}</a
+                  >
+                </td>
+                <td class="text-end">{{ row.visit_count }}</td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="3" class="text-muted">
+                  No links yet. Create one above!
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-3 text-muted small">
+          Tip: You can also POST JSON to
+          <span class="kbd">/api/shorten</span> with
+          <span class="kbd">{"url": "https://...", "code": "optional"}</span>.
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const btn = document.getElementById("copyBtn");
+      if (btn) {
+        btn.addEventListener("click", async () => {
+          const input = document.getElementById("shortUrl");
+          try {
+            await navigator.clipboard.writeText(input.value);
+            btn.textContent = "Copied!";
+            setTimeout(() => (btn.textContent = "Copy"), 1200);
+          } catch (e) {
+            input.select();
+            document.execCommand("copy");
+            btn.textContent = "Copied!";
+            setTimeout(() => (btn.textContent = "Copy"), 1200);
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
